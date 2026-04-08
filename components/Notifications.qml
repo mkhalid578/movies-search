@@ -8,8 +8,6 @@ ListView {
 
     property alias notificationsModel: notifications.model
 
-    enabled: false
-
     anchors.top: parent.top
     anchors.horizontalCenter: parent.horizontalCenter
     anchors.margins: 10
@@ -78,12 +76,15 @@ ListView {
     Connections {
         target: MoviesManager
         function onMovieExistsAlready() {
-            notificationsModel.insert(0, {name: "Title already exists"})
+            notificationsModel.insert(0, {name: "Already in favorites"})
         }
 
         function onMovieAdded(title: string) {
-            console.log("Added movie");
-            notificationsModel.insert(0, {name: title});
+            notificationsModel.insert(0, {name: "Added: " + title});
+        }
+
+        function onNetworkError(message: string) {
+            notificationsModel.insert(0, {name: message});
         }
     }
 }

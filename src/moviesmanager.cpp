@@ -34,45 +34,57 @@ MoviesManager::MoviesManager(QObject *parent)
 
 void MoviesManager::getMovies(QString title)
 {
+    setLoading(true);
 
     request->setUrl(QUrl(
         QString("https://www.omdbapi.com/?apiKey=%1&s=%2").arg("7a077fb8", title)));
     request->setHeader(QNetworkRequest::ContentTypeHeader,
                        "application/json");
 
-
     QNetworkReply* reply = manager->get(*request);
 
-
-
     QObject::connect(reply, &QNetworkReply::finished,[reply, this]() {
+        setLoading(false);
+
+        if (reply->error() != QNetworkReply::NoError) {
+            emit networkError("Network error: " + reply->errorString());
+            reply->deleteLater();
+            return;
+        }
+
         QByteArray responseBytes = reply->readAll();
-        QJsonDocument json = QJsonDocument::fromJson(responseBytes);
-        qDebug() << json;
+        QJsonParseError parseError;
+        QJsonDocument json = QJsonDocument::fromJson(responseBytes, &parseError);
+
+        if (parseError.error != QJsonParseError::NoError) {
+            emit networkError("Failed to parse response");
+            reply->deleteLater();
+            return;
+        }
+
+        if (json["Response"].toString() == "False") {
+            emit networkError(json["Error"].toString());
+            movies->setMovies({});
+            reply->deleteLater();
+            return;
+        }
+
         QList<MoviesListModel::MovieInfo> totalMovies;
-        if (!responseBytes.isNull()) {
-            QJsonArray listofMovies = json["Search"].toArray();
-
-            for (auto movie: listofMovies) {
-                QJsonObject movieObj = movie.toObject();
-                MoviesListModel::MovieInfo movieInfo;
-                movieInfo.title = movieObj["Title"].toString();
-                movieInfo.poster = movieObj["Poster"].toString();
-                movieInfo.type = movieObj["Type"].toString();
-                movieInfo.year = movieObj["Year"].toString();
-                movieInfo.id = movieObj["imdbID"].toString();
-
-                totalMovies.append(movieInfo);
-            }
-
-            movies->setMovies(totalMovies);
+        QJsonArray listofMovies = json["Search"].toArray();
+        for (auto movie: listofMovies) {
+            QJsonObject movieObj = movie.toObject();
+            MoviesListModel::MovieInfo movieInfo;
+            movieInfo.title = movieObj["Title"].toString();
+            movieInfo.poster = movieObj["Poster"].toString();
+            movieInfo.type = movieObj["Type"].toString();
+            movieInfo.year = movieObj["Year"].toString();
+            movieInfo.id = movieObj["imdbID"].toString();
+            totalMovies.append(movieInfo);
         }
-        else {
-            qDebug() << "failed to make request";
-        }
+
+        movies->setMovies(totalMovies);
         reply->deleteLater();
     });
-
 }
 
 void MoviesManager::setMovieInfo(QString id, int row)
@@ -83,27 +95,33 @@ void MoviesManager::setMovieInfo(QString id, int row)
     request->setHeader(QNetworkRequest::ContentTypeHeader,
                        "application/json");
 
-
     QNetworkReply* reply = manager->get(*request);
 
     QObject::connect(reply, &QNetworkReply::finished,[reply, row, this]() {
-        QByteArray responseBytes = reply->readAll();
-        QJsonDocument json = QJsonDocument::fromJson(responseBytes);
-        if (!responseBytes.isNull()) {
-            QString plot = json["Plot"].toString();
-            QString actors = json["Actors"].toString();
-            QString runtime = json["Runtime"].toString();
-            QString director = json["Director"].toString();
+        if (reply->error() != QNetworkReply::NoError) {
+            emit networkError("Could not load movie details");
+            reply->deleteLater();
+            return;
+        }
 
-            emit plotRecieved(plot, actors, runtime, director);
+        QByteArray responseBytes = reply->readAll();
+        QJsonParseError parseError;
+        QJsonDocument json = QJsonDocument::fromJson(responseBytes, &parseError);
+
+        if (parseError.error != QJsonParseError::NoError) {
+            emit networkError("Failed to parse movie details");
+            reply->deleteLater();
+            return;
         }
-        else {
-            qDebug() << "failed to make request";
-        }
+
+        QString plot = json["Plot"].toString();
+        QString actors = json["Actors"].toString();
+        QString runtime = json["Runtime"].toString();
+        QString director = json["Director"].toString();
+
+        emit plotRecieved(plot, actors, runtime, director);
         reply->deleteLater();
     });
-
-
 }
 
 

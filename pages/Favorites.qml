@@ -55,7 +55,6 @@ ColumnLayout {
                 }
             }
 
-
             ColumnLayout {
 
                 anchors.fill: parent
@@ -67,9 +66,7 @@ ColumnLayout {
                     Layout.alignment: Qt.AlignHCenter
                     Layout.preferredHeight: implicitHeight / 2
                     Layout.preferredWidth:  implicitWidth / 2
-
                 }
-
 
                 Text {
                     id: title
@@ -80,6 +77,37 @@ ColumnLayout {
                     Layout.fillWidth: true
                     Layout.margins: 10
                     elide: Text.ElideRight
+                }
+            }
+
+            Rectangle {
+                anchors.top: parent.top
+                anchors.right: parent.right
+                anchors.margins: 6
+                width: 24
+                height: 24
+                radius: 12
+                color: "#e74c3c"
+                opacity: hoverHandler.hovered ? 1.0 : 0.0
+
+                Behavior on opacity {
+                    NumberAnimation { duration: 150 }
+                }
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "×"
+                    color: "white"
+                    font.pixelSize: 16
+                    font.bold: true
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: {
+                        MoviesManager.favorites.removeMovie(card.movieIndex)
+                        MoviesManager.saveMovies()
+                    }
                 }
             }
         }

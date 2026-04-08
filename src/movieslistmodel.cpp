@@ -207,6 +207,15 @@ void MoviesListModel::addMovie(const QString& title, const QString& year, const 
     }
 }
 
+void MoviesListModel::removeMovie(int index)
+{
+    if (index < 0 || index >= allMovies.size())
+        return;
+    beginRemoveRows(QModelIndex(), index, index);
+    allMovies.removeAt(index);
+    endRemoveRows();
+}
+
 void MoviesListModel::setMovieInfo(QString description, int row)
 {
     MovieInfo info = allMovies.at(row);

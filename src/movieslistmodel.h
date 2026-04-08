@@ -39,6 +39,7 @@ public:
     explicit MoviesListModel(QObject *parent = nullptr);
 
     Q_INVOKABLE void addMovie(const QString& title, const QString& year, const QString& poster);
+    Q_INVOKABLE void removeMovie(int index);
 
     int rowCount(const QModelIndex &parent = QModelIndex()) const override;
 

@@ -24,9 +24,22 @@ ColumnLayout {
     }
 
 
+    BusyIndicator {
+        running: MoviesManager.loading
+        Layout.alignment: Qt.AlignHCenter
+        visible: MoviesManager.loading
+    }
+
+    Text {
+        visible: !MoviesManager.loading && grid.count === 0
+        text: qsTr("Search for a movie to get started")
+        color: "#aaaaaa"
+        font.pixelSize: 18
+        Layout.alignment: Qt.AlignHCenter
+    }
+
     GridView {
         id: grid
-
 
         width: 960
         height: 500
@@ -36,7 +49,6 @@ ColumnLayout {
         clip: true
 
         Layout.margins: 10
-
 
         model: MoviesManager.moviesFilter
 

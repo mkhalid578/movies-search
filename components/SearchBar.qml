@@ -1,13 +1,23 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls.Basic
+import QtCore
 
 TextField {
     id: find
 
-    property var fullHistory: ["apple", "banana", "cherry"]
+    property var fullHistory: []
     property var filteredHistory: []
     signal searchEntered()
+
+    Settings {
+        id: searchSettings
+        property string history: "[]"
+    }
+
+    Component.onCompleted: {
+        fullHistory = JSON.parse(searchSettings.history)
+    }
 
 
     font.pixelSize: 16
@@ -76,19 +86,18 @@ TextField {
     }
 
     onAccepted: {
-        if (!fullHistory.includes(text) && text !== "") {
-            // Remove old duplicate (if any)
-            let index = fullHistory.indexOf(text)
+        if (text !== "") {
+            let updated = fullHistory.slice()
+            let index = updated.indexOf(text)
             if (index !== -1)
-                fullHistory.splice(index, 1)
-
-            // Add new search at the top
-            fullHistory.unshift(text)
+                updated.splice(index, 1)
+            updated.unshift(text)
+            fullHistory = updated.slice(0, 20)
+            searchSettings.history = JSON.stringify(fullHistory)
         }
 
         updateFilteredHistory("");
         popup.close()
-
     }
 
 
